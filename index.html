@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>VocabMaster · 考前单词闪卡</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --bg1: #eef2ff;
+    --bg2: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --sub: #64748b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 55%);
+    min-height: 100vh;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  }
+  .app {
+    width: 100%;
+    max-width: 520px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 0 20px;
+  }
+  .view { display: none; flex-direction: column; gap: 14px; flex: 1; animation: viewIn .22s ease; }
+  .view.active { display: flex; }
+  @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* 首页 */
+  .brand { text-align: center; padding: 10px 0 2px; }
+  .brand-logo {
+    width: 56px; height: 56px; margin: 0 auto 8px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    color: #fff; font-size: 27px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 24px rgba(59, 130, 246, .32);
+  }
+  .brand h1 { font-size: 27px; font-weight: 800; letter-spacing: -.5px; }
+  .brand p { font-size: 12.5px; color: var(--sub); margin-top: 3px; }
+
+  .overview {
+    background: var(--card); border-radius: 18px; padding: 12px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+  }
+  .stat-item { text-align: center; padding: 6px 4px; border-radius: 12px; background: #f8fafc; }
+  .stat-num { font-size: 19px; font-weight: 800; color: var(--primary); }
+  .stat-label { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  .mode-card {
+    background: var(--card); border-radius: 20px; padding: 16px;
+    display: flex; align-items: center; gap: 13px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .07);
+    cursor: pointer; border: 1.5px solid transparent;
+    transition: transform .15s;
+  }
+  .mode-card:active { transform: scale(.98); }
+  .mode-icon {
+    width: 48px; height: 48px; border-radius: 15px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 23px; flex-shrink: 0; background: #dbeafe;
+  }
+  .mode-info { flex: 1; min-width: 0; }
+  .mode-title { font-size: 16.5px; font-weight: 800; }
+  .mode-desc { font-size: 12px; color: var(--sub); margin-top: 2px; line-height: 1.4; }
+  .mode-arrow { font-size: 20px; color: #94a3b8; font-weight: 700; }
+
+  .section-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 2px 0;
+  }
+  .section-title { font-size: 15px; font-weight: 800; color: #334155; }
+  .btn-tiny {
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    padding: 5px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  }
+
+  .folder-list { display: flex; flex-direction: column; gap: 9px; }
+  .folder-item {
+    background: #fff; border-radius: 16px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 12px rgba(15,23,42,.05);
+    border: 1px solid var(--border);
+  }
+  .folder-main { flex: 1; min-width: 0; cursor: pointer; }
+  .folder-name { font-size: 15.5px; font-weight: 800; color: #1e293b; word-break: break-word; }
+  .folder-meta { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .folder-btns { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    border: 1px solid var(--border); background: #f8fafc; color: #475569;
+    width: 34px; height: 34px; border-radius: 10px; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn.danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+  .go-btn {
+    border: none; background: var(--primary); color: #fff;
+    padding: 7px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  }
+
+  .home-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tool-btn {
+    border: 1px solid var(--border); background: rgba(255,255,255,.85);
+    border-radius: 14px; padding: 12px 10px; font-size: 13.5px; font-weight: 700;
+    color: #334155; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .unit-pill-row { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+  .unit-pill {
+    border: 1px solid var(--border); background: #fff; color: #475569;
+    padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 700;
+    white-space: nowrap; cursor: pointer;
+  }
+  .unit-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* 学习页 */
+  .study-header { display: flex; align-items: center; gap: 10px; }
+  .back-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+    background: #fff; font-size: 18px; font-weight: 700; color: #334155; cursor: pointer; flex-shrink: 0;
+  }
+  .study-title-wrap { flex: 1; min-width: 0; }
+  .study-title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .study-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+
+  .target-bar {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: #475569; font-weight: 700;
+  }
+  .target-bar select {
+    flex: 1; border: 1px solid #cbd5e1; border-radius: 9px; padding: 6px 8px;
+    font-size: 13px; font-weight: 700; color: #1e293b; background: #f8fafc; outline: none;
+  }
+
+  .progress-wrap { width: 100%; height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .progress-bar {
+    height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6); transition: width .25s ease;
+  }
+
+  .flash-card {
+    background: var(--card); border-radius: 26px; padding: 28px 20px 22px;
+    min-height: 400px; box-shadow: 0 14px 36px rgba(37, 99, 235, .10);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center;
+  }
+  .word-en {
+    font-size: 42px; line-height: 1.22; font-weight: 800; color: #0f172a;
+    word-break: break-word; margin-top: 8px; margin-bottom: 8px;
+  }
+  .hint { font-size: 12.5px; color: #94a3b8; margin-bottom: 10px; }
+  .details {
+    width: 100%; border-top: 2px dashed var(--border); margin-top: 10px; padding-top: 18px;
+    display: none; flex-direction: column; align-items: center; gap: 11px;
+  }
+  .details.show { display: flex; animation: fadeUp .22s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .phonetic { font-size: 20px; color: var(--primary); font-family: "Times New Roman", serif; }
+  .meaning { font-size: 23px; font-weight: 700; line-height: 1.45; color: #1e293b; }
+  .page-source {
+    background: #fef3c7; color: #b45309; padding: 5px 13px;
+    border-radius: 99px; font-size: 13.5px; font-weight: 800;
+  }
+  .mark-btn {
+    margin-top: 4px; padding: 11px 18px; border-radius: 999px;
+    border: 1.5px solid #fca5a5; background: #fff1f2; color: #be123c;
+    font-size: 14.5px; font-weight: 800; cursor: pointer; transition: all .15s;
+  }
+  .mark-btn:active { transform: scale(.96); }
+  .mark-btn.marked { border-color: #86efac; background: #ecfdf5; color: #047857; }
+  .mark-btn.mastered { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+
+  .empty-state {
+    display: none; flex-direction: column; align-items: center; gap: 12px; padding: 28px 10px;
+  }
+  .empty-state.show { display: flex; }
+  .empty-emoji { font-size: 48px; }
+  .empty-title { font-size: 21px; font-weight: 800; }
+  .empty-sub { font-size: 14px; color: var(--sub); line-height: 1.55; text-align: center; }
+
+  .action-row { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; border: none; border-radius: 16px; padding: 17px 12px;
+    font-size: 17px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform .15s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-prev { flex: .58; background: #e2e8f0; color: #475569; }
+  .btn-reveal { background: var(--primary); color: #fff; box-shadow: 0 8px 18px rgba(37, 99, 235, .28); }
+  .btn-next { background: var(--success); color: #fff; box-shadow: 0 8px 18px rgba(16, 185, 129, .28); }
+
+  /* 弹窗 */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .48);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
+    background: #fff; border-radius: 22px; padding: 18px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.22); animation: modalIn .2s ease;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+  .modal h3 { font-size: 18px; font-weight: 800; }
+  .modal p { font-size: 13px; color: var(--sub); line-height: 1.55; }
+  .modal input[type="text"], .modal textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px; font-size: 13.5px; outline: none; font-family: inherit;
+  }
+  .modal textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .modal-actions button {
+    flex: 1; min-width: 92px; border: none; border-radius: 12px;
+    padding: 11px 10px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  }
+  .btn-blue { background: var(--primary); color: #fff; }
+  .btn-green { background: var(--success); color: #fff; }
+  .btn-gray { background: #e2e8f0; color: #334155; }
+  .btn-red { background: #fee2e2; color: #b91c1c; }
+
+  .word-manage-list {
+    display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px;
+  }
+  .wm-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 8px; border-radius: 9px; background: #f8fafc;
+  }
+  .wm-info { flex: 1; min-width: 0; }
+  .wm-en { font-size: 14px; font-weight: 800; color: #0f172a; }
+  .wm-cn { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wm-del {
+    border: none; background: #fee2e2; color: #b91c1c; width: 30px; height: 30px;
+    border-radius: 8px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+
+  .done-box { text-align: center; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .done-emoji { font-size: 52px; }
+  .done-title { font-size: 21px; font-weight: 800; }
+  .done-desc { font-size: 14px; color: var(--sub); line-height: 1.5; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, .92); color: #fff; padding: 10px 16px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: all .22s ease; z-index: 200; white-space: nowrap; max-width: 90vw;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ================= 首页 ================= -->
+  <div class="view active" id="homeView">
+    <div class="brand">
+      <div class="brand-logo">V</div>
+      <h1>VocabMaster</h1>
+      <p>考前单词闪卡 · 自定义复习夹 · 生词强化</p>
+    </div>
+
+    <div class="overview">
+      <div class="stat-item">
+        <div class="stat-num" id="homeTotalCount">0</div>
+        <div class="stat-label">词库总数</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="homeFolderCount" style="color:#7c3aed;">0</div>
+        <div class="stat-label">复习夹数量</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="homeMarkedCount" style="color:#e11d48;">0</div>
+        <div class="stat-label">生词总数</div>
+      </div>
+    </div>
+
+    <div class="mode-card" id="startAllBtn">
+      <div class="mode-icon">📖</div>
+      <div class="mode-info">
+        <div class="mode-title">Full Review · 全部词汇复习</div>
+        <div class="mode-desc">按单元复习整个词库，遇到不会的可存入指定生词夹</div>
+      </div>
+      <div class="mode-arrow">›</div>
+    </div>
+
+    <div class="unit-pill-row" id="homeUnitRow">
+      <button class="unit-pill active" data-unit="all">全部单元</button>
+      <button class="unit-pill" data-unit="1">Unit 1</button>
+      <button class="unit-pill" data-unit="2">Unit 2</button>
+      <button class="unit-pill" data-unit="3">Unit 3</button>
+      <button class="unit-pill" data-unit="4">Unit 4</button>
+      <button class="unit-pill" data-unit="5">Unit 5</button>
+      <button class="unit-pill" data-unit="6">Unit 6</button>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title">📁 我的复习夹 / 生词夹</div>
+      <button class="btn-tiny" id="newFolderHomeBtn">＋ 新建生词夹</button>
+    </div>
+
+    <div class="folder-list" id="folderList"></div>
+
+    <div class="home-tools">
+      <button class="tool-btn" id="openWordBankBtn">📚 词库管理</button>
+      <button class="tool-btn" id="openBackupBtn">📋 备份 / 同步</button>
+    </div>
+  </div>
+
+  <!-- ================= 学习页 ================= -->
+  <div class="view" id="studyView">
+    <div class="study-header">
+      <button class="back-btn" id="backHomeBtn">←</button>
+      <div class="study-title-wrap">
+        <div class="study-title" id="studyTitle">Full Review</div>
+        <div class="study-sub" id="studySub">0 / 0</div>
+      </div>
+    </div>
+
+    <!-- 全部复习时显示：选择存入哪个夹 -->
+    <div class="target-bar" id="targetBar">
+      <span>没记住存入：</span>
+      <select id="targetFolderSelect"></select>
+      <button class="btn-tiny" id="quickNewFolderBtn">＋ 新建</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="flash-card">
+      <div id="wordArea" style="width:100%;display:flex;flex-direction:column;align-items:center;">
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px;">
+          <span class="page-source" id="unitChip" style="background:#e0e7ff;color:#3730a3;">Unit 1</span>
+          <span class="page-source" id="pageChip">p.2</span>
+        </div>
+        <div class="word-en" id="wordEn">ancient</div>
+        <div class="hint">先回忆中文意思，再点下方按钮查看</div>
+        <div class="details" id="detailsBox">
+          <div class="phonetic" id="phonetic">/ˈeɪnʃənt/</div>
+          <div class="meaning" id="meaning">adj. 古代的；古老的</div>
+          <div class="page-source" id="pageSource">出处：p.2</div>
+          <button class="mark-btn" id="markBtn">❌ 没记住 · 加入生词夹</button>
+        </div>
+      </div>
+
+      <div class="empty-state" id="emptyState">
+        <div class="empty-emoji">📂</div>
+        <div class="empty-title" id="emptyTitle">这个夹子还是空的</div>
+        <div class="empty-sub" id="emptySub">去“全部词汇复习”里把不会的词存进来，或者在这里管理添加单词。</div>
+      </div>
+    </div>
+
+    <div class="action-row" id="actionRow">
+      <button class="btn btn-prev" id="prevBtn">上一个</button>
+      <button class="btn btn-reveal" id="revealBtn">查看中文</button>
+      <button class="btn btn-next" id="nextBtn" style="display:none;">下一个 ➔</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新建/重命名文件夹弹窗 -->
+<div class="modal-mask" id="folderNameModal">
+  <div class="modal">
+    <h3 id="folderModalTitle">新建生词夹</h3>
+    <p>给复习夹起个名字，例如：<b>Unit 1 复习</b>、<b>期中考试</b>、<b>易错短语</b>。</p>
+    <input type="text" id="folderNameInput" placeholder="输入生词夹名称..." maxlength="30">
+    <div class="modal-actions">
+      <button class="btn-blue" id="saveFolderNameBtn">保存</button>
+      <button class="btn-gray" id="cancelFolderNameBtn">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文件夹内单词管理弹窗 -->
+<div class="modal-mask" id="folderManageModal">
+  <div class="modal">
+    <h3 id="manageFolderTitle">管理生词夹</h3>
+    <p id="manageFolderSub">可以删除里面的单词，或手动添加单词。</p>
+    <div class="word-manage-list" id="wordManageList"></div>
+    <p style="margin-top:4px;"><b>手动添加单词到本夹：</b><br>每行一个，支持 <code>单词 | 释义 | 页码</code> 或只写英文单词（从词库自动匹配）。</p>
+    <textarea id="addWordsText" placeholder="例如：&#10;ancient | adj. 古代的 | p.2&#10;camp"></textarea>
+    <div class="modal-actions">
+      <button class="btn-blue" id="addWordsToFolderBtn">添加到本夹</button>
+      <button class="btn-gray" id="closeFolderManageBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 词库管理弹窗 -->
+<div class="modal-mask" id="wordBankModal">
+  <div class="modal">
+    <h3>📚 词库管理</h3>
+    <p>每行一个单词，推荐格式：<br><b>单词 | 音标 | 中文释义 | 页码 | 单元</b><br>例如：<code>apple | /ˈæpl/ | n. 苹果 | p.10 | 1</code></p>
+    <textarea id="wordBankText" placeholder="在这里粘贴新词库..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-blue" id="importWordsBtn">导入并保存</button>
+      <button class="btn-gray" id="exportWordsBtn">导出当前词库</button>
+      <button class="btn-gray" id="pickFileBtn">选择文件导入</button>
+      <button class="btn-red" id="restoreDefaultBtn">恢复默认词库</button>
+      <button class="btn-gray" id="closeWordBankBtn">关闭</button>
+    </div>
+    <input type="file" id="wordFileInput" accept=".txt,.json,text/plain,application/json" style="display:none;">
+  </div>
+</div>
+
+<!-- 备份/同步弹窗 -->
+<div class="modal-mask" id="backupModal">
+  <div class="modal">
+    <h3>📋 备份 / 同步所有生词夹</h3>
+    <p>复制下方 JSON 同步码保存，或粘贴到另一台设备导入（会包含所有文件夹及其中的单词）。</p>
+    <textarea id="syncText" placeholder="这里显示同步码，或粘贴同步码导入"></textarea>
+    <div class="modal-actions">
+      <button class="btn-blue" id="copySyncBtn">复制同步码</button>
+      <button class="btn-green" id="importSyncBtn">导入同步码</button>
+      <button class="btn-red" id="clearMarkedBtn">清空所有生词夹</button>
+      <button class="btn-gray" id="closeBackupBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 完成弹窗 -->
+<div class="modal-mask" id="doneModal">
+  <div class="modal">
+    <div class="done-box">
+      <div class="done-emoji">🎉</div>
+      <div class="done-title" id="doneTitle">本轮复习完成</div>
+      <div class="done-desc" id="doneDesc">做得不错，继续巩固生词吧！</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-green" id="againBtn">再复习一轮</button>
+      <button class="btn-gray" id="doneBackHomeBtn">返回主页</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   默认词库（按 p.2 -> p.59 排序，紧凑数组：[单词,音标,释义,页码,单元]）
+   ========================================================= */
+const RAW_DEFAULT = [
+["ancient","/ˈeɪnʃənt/","adj. 古代的；古老的","p.2",1],["camp","/kæmp/","n. 度假营；营地 v. 露营；宿营","p.2",1],["landscape","/ˈlændskeɪp/","n. 风景；景色","p.2",1],["strange","/streɪndʒ/","adj. 奇怪的；陌生的","p.2",1],["vacation","/vəˈkeɪʃn/","n. 假期；度假","p.2",1],["Guest-Greeting Pine","/ˈɡestˌɡriːtɪŋ paɪn/","迎客松","p.2",1],["Sea of Clouds","","云海","p.2",1],["California","/ˌkæləˈfɔːniə/","加利福尼亚（美国州名）","p.2",1],
+["fantastic","/fænˈtæstɪk/","adj. 极好的；了不起的","p.3",1],["town","/taʊn/","n. 镇；商业区","p.3",1],["breath","/breθ/","n. 呼吸的空气；一口气","p.3",1],["take sb's breath away","","令人惊叹；让人叹绝","p.3",1],["especially","/ɪˈspeʃəli/","adv. 尤其；特别","p.3",1],["steamed chicken soup","/stiːmd/","汽锅鸡","p.3",1],["anywhere","/ˈeniweə(r)/","adv. & pron. 在任何地方；随便哪个地方","p.3",1],["nothing","/ˈnʌθɪŋ/","pron. 没有任何东西；没有事","p.3",1],
+["scenery","/ˈsiːnəri/","n. 风景；景色","p.5",1],["silk","/sɪlk/","n. 丝绸；（蚕）丝","p.5",1],["scarf","/skɑːf/","n. 围巾；披巾","p.5",1],["nothing but","","只有；只是","p.5",1],["hotel","/həʊˈtel/","n. 旅馆；旅社","p.5",1],["comfortable","/ˈkʌmftəbl/","adj. 使人舒服的；舒适的","p.5",1],["ready","/ˈredi/","adj. 准备好的；现成的 adv. 已做完；已完成","p.5",1],["ready to do sth","","马上要（做某事）；愿意做（某事）","p.5",1],["somewhere","/ˈsʌmweə(r)/","adv. 在某处；到某处 pron. 某处；某个地方","p.5",1],["sky","/skaɪ/","n. 天；天空","p.5",1],["bored","/bɔːd/","adj. 厌倦的；烦闷的","p.5",1],["stand up","","站起；起立","p.5",1],["towards","/təˈwɔːdz; tɔːrdz/","(= toward) prep. 向；朝","p.5",1],["rainbow","/ˈreɪnbəʊ/","n. 虹；彩虹","p.5",1],
+["square","/skweə(r)/","n. 广场；正方形 adj. 正方形的；平方的","p.6",1],["during","/ˈdjʊərɪŋ/","prep. 在……期间","p.6",1],["victory","/ˈvɪktəri/","n. 胜利；成功","p.6",1],["Russian","/ˈrʌʃn/","adj. 俄罗斯的；俄罗斯人的 n. 俄罗斯人；俄语","p.6",1],["fight","/faɪt/","n. 战斗；搏斗；斗争 v. (fought) 打仗；打架","p.6",1],["against","/əˈɡenst/","prep. 反对；与……相反；紧靠","p.6",1],["fight against sb / sth","","与……作战；与……作斗争","p.6",1],["guide","/ɡaɪd/","n. 导游；指南；手册 v. 给某人领路；指导","p.6",1],["artwork","/ˈɑːtwɜːk/","n. 艺术作品；插图","p.6",1],["thousands of","","数以千计的；成千上万的","p.6",1],["tear","/tɪə(r)/","n. 眼泪；泪水","p.6",1],["remind","/rɪˈmaɪnd/","v. 提醒；使想起","p.6",1],["peace","/piːs/","n. 和平；太平","p.6",1],["easily","/ˈiːzəli/","adv. 容易地；轻易地","p.6",1],
+["forget","/fəˈɡet/","v. (forgot) 忘记；遗忘","p.6",1],["noon","/nuːn/","n. 正午；中午","p.6",1],["sick","/sɪk/","adj. 生病的；恶心的","p.6",1],["Red Square","","红场","p.6",1],["Alexander Garden","/ˌælɪɡˈzɑːndə/","亚历山大花园","p.6",1],["Vincent","/ˈvɪnsənt/","文森特","p.6",1],["Moscow","/ˈmɒskəʊ/","莫斯科（俄罗斯首都）","p.6",1],["Russia","/ˈrʌʃə/","俄罗斯","p.6",1],["the Victory Museum","","胜利博物馆","p.6",1],["Nazi","/ˈnɑːtsi/","n. 纳粹党人；纳粹分子","p.6",1],["World War II","","第二次世界大战","p.6",1],
+["station","/ˈsteɪʃn/","n. 火车站；公共汽车站","p.7",1],["palace","/ˈpæləs/","n. 王宫；宫殿","p.7",1],["accordion","/əˈkɔːdiən/","n. 手风琴","p.7",1],["get together","","聚会；相聚","p.7",1],["Moscow Metro","/ˈmetrəʊ/","莫斯科地铁","p.7",1],
+["in the sun","","在阳光下","p.8",1],["tower","/ˈtaʊə(r)/","n. 塔；塔楼","p.8",1],["might","/maɪt/","modal v. 可能；可以","p.8",1],["budget","/ˈbʌdʒɪt/","n. 预算 v. 把……编入预算；精打细算","p.8",1],["passport","/ˈpɑːspɔːt/","n. 护照","p.8",1],["forgetful","/fəˈɡetfl/","adj. 健忘的；好忘事的","p.8",1],["faraway","/ˈfɑːrəweɪ/","adj. 远方的；遥远的","p.8",1],["regular","/ˈreɡjələ(r)/","adj. 平常的；有规律的","p.8",1],
+["countryside","/ˈkʌntrisaɪd/","n. 乡村；农村","p.9",1],["turn around","","转身；翻转","p.9",1],["surprised","/səˈpraɪzd/","adj. 惊奇的；惊讶的","p.9",1],["deer","/dɪə(r)/","n. (pl. deer) 鹿","p.9",1],["probably","/ˈprɒbəbli/","adv. 很可能；大概","p.9",1],["look for","","寻找","p.9",1],["Scotland","/ˈskɒtlənd/","苏格兰","p.9",1],
+
+["pack","/pæk/","v. 打包；收拾","p.12",2],["pack up","","打包","p.12",2],["bathroom","/ˈbɑːθruːm/","n. 浴室；洗手间","p.12",2],["sort","/sɔːt/","v. 把……分类；整理 n. 种类","p.12",2],["bedroom","/ˈbedruːm/","n. 卧室","p.12",2],["balcony","/ˈbælkəni/","n. 阳台","p.12",2],["hang up","","挂起；挂断电话","p.12",2],["invite","/ɪnˈvaɪt/","v. 邀请","p.12",2],["living room","","客厅","p.12",2],
+["arrival","/əˈraɪvl/","n. 到达","p.13",2],["yet","/jet/","adv. （用于否定句和疑问句）还 conj. 但是","p.13",2],
+["add","/æd/","v. 添加；加","p.14",2],["add sth to sth","","把……加入……","p.14",2],["go shopping","","去购物","p.14",2],["biscuit","/ˈbɪskɪt/","n. 饼干","p.14",2],["borrow","/ˈbɒrəʊ/","v. 借","p.14",2],["plan","/plæn/","v. 策划；打算 n. 计划；方案","p.14",2],["treasure","/ˈtreʒə(r)/","n. 宝物；财富 v. 珍视","p.14",2],["hunt","/hʌnt/","n. 搜寻；狩猎 v. 搜寻；打猎","p.14",2],["treasure hunt","","寻宝游戏","p.14",2],["lift","/lɪft/","n. 搭便车；电梯 v. 举起；抬起","p.14",2],["give sb a lift","","开车顺便送某人","p.14",2],
+["until","/ənˈtɪl/","prep. 到……时；直到……为止","p.15",2],["be careful with","","注意；当心","p.15",2],["movie","/ˈmuːvi/","n. 电影","p.15",2],["the movies","","电影院；电影产业","p.15",2],["dead","/ded/","adj. 不运行的；死的","p.15",2],["note","/nəʊt/","n. 笔记；记录；便条 v. 注意；指出","p.15",2],["take notes","","做笔记","p.15",2],["clean up","","清扫","p.15",2],["community","/kəˈmjuːnəti/","n. 社区；社团","p.15",2],["rubbish","/ˈrʌbɪʃ/","n. 垃圾","p.15",2],
+["almost","/ˈɔːlməʊst/","adv. 差不多；几乎","p.16",2],["journey","/ˈdʒɜːni/","n. 旅行；历程 v. 旅行","p.16",2],["pull","/pʊl/","v. 拉；拖；拔","p.16",2],["luggage","/ˈlʌɡɪdʒ/","n. 行李","p.16",2],["ah","/ɑː/","interj. 啊（表示高兴、惊奇等）","p.16",2],["share sth with sb","","把……与……分享","p.16",2],["mm (= mmm)","/m/","interj. 嗯（表示喜欢、同意等）","p.16",2],["familiar","/fəˈmɪliə(r)/","adj. 熟悉的","p.16",2],["joke","/dʒəʊk/","n. 笑话 v. 开玩笑","p.16",2],["several","/ˈsevrəl/","pron. 几个；一些 adj. 各自的","p.16",2],["nod","/nɒd/","v. & n. 点（头）","p.16",2],
+["writer","/ˈraɪtə(r)/","n. 作者","p.17",2],["text","/tekst/","n. 正文；文本 v. （用手机给某人）发短信","p.17",2],["describe","/dɪˈskraɪb/","v. 描述；形容","p.17",2],["wherever","/weərˈevə(r)/","adv. & conj. 无论去哪里；在任何地方","p.17",2],["matter","/ˈmætə(r)/","v. 要紧 n. 问题","p.17",2],["no matter","","不论；不要紧","p.17",2],["perhaps","/pəˈhæps; præps/","adv. 也许；可能","p.17",2],["plate","/pleɪt/","n. 盘子；碟子","p.17",2],["freshly","/ˈfreʃli/","adv. 刚刚","p.17",2],
+["smell","/smel/","v. 发臭；闻到 n. 气味；臭味","p.18",2],["joy","/dʒɔɪ/","n. 喜悦；乐趣","p.18",2],["apartment","/əˈpɑːtmənt/","n. 房间；公寓套房","p.18",2],["block","/blɒk/","n. 大楼；街区；大块","p.18",2],
+["decorate","/ˈdekəreɪt/","v. 装饰；装潢","p.19",2],["cover","/ˈkʌvə(r)/","v. 遮盖；包括 n. 遮盖物；封皮","p.19",2],["poster","/ˈpəʊstə(r)/","n. 海报","p.19",2],["scissors","/ˈsɪzəz/","n. 剪刀","p.19",2],["glue","/ɡluː/","n. 胶水 v. 粘贴","p.19",2],["paper cutting","","剪纸","p.19",2],
+
+["compare","/kəmˈpeə(r)/","v. 比较；对比","p.21",3],
+["shy","/ʃaɪ/","adj. 害羞的","p.22",3],["lazy","/ˈleɪzi/","adj. 懒惰的；懒洋洋的","p.22",3],["loud","/laʊd/","adv. 响亮地 adj. 大声的","p.22",3],["outgoing","/ˈaʊtɡəʊɪŋ/","adj. 外向的","p.22",3],["hard-working","/ˌhɑːd ˈwɜːkɪŋ/","adj. 勤奋的","p.22",3],["perform","/pəˈfɔːm/","v. 表演；执行","p.22",3],["solve","/sɒlv/","v. 解决；解答","p.22",3],["flute","/fluːt/","n. 长笛","p.22",3],
+["congratulation","/kənˌɡrætʃuˈleɪʃn/","n. 祝贺；恭喜","p.23",3],["Congratulations (on ...)!","","（对……表示）祝贺！","p.23",3],["prize","/praɪz/","n. 奖；奖励","p.23",3],["attend","/əˈtend/","v. 参加；出席","p.23",3],["as ... as ...","","像……一样……","p.23",3],["besides","/bɪˈsaɪdz/","prep. 除……之外（还） adv. 而且","p.23",3],["spare","/speə(r)/","adj. 空闲的；备用的 v. 抽出；拨出","p.23",3],["spare time","","空闲时间","p.23",3],["pleasure","/ˈpleʒə(r)/","n. 乐事；愉快；荣幸","p.23",3],
+["have sth in common","","有共同之处","p.24",3],["appearance","/əˈpɪərəns/","n. 外表；露面","p.24",3],["personality","/ˌpɜːsəˈnæləti/","n. 性格；品质","p.24",3],["serious","/ˈsɪəriəs/","adj. 严肃的；严重的","p.24",3],["strength","/streŋθ/","n. 优势；力量","p.24",3],
+["fact","/fækt/","n. 事实；现实","p.25",3],["slim","/slɪm/","adj. 苗条的；薄的","p.25",3],["population","/ˌpɒpjuˈleɪʃn/","n. 人口","p.25",3],["km (= kilometre / kilometer)","/ˈkɪləmiːtə(r)/","千米；公里","p.25",3],["average","/ˈævərɪdʒ/","adj. 平均的；平常的","p.25",3],["rainfall","/ˈreɪnfɔːl/","n. 降雨量","p.25",3],["per","/pə(r)/","prep. 每","p.25",3],["mm (= millimetre / millimeter)","/ˈmɪlimiːtə(r)/","毫米","p.25",3],["pleasant","/ˈpleznt/","adj. 宜人的；友好的","p.25",3],
+["alike","/əˈlaɪk/","adj. 相像的 adv. 相似地","p.26",3],["mirror","/ˈmɪrə(r)/","n. 镜子","p.26",3],["interest","/ˈɪntrəst/","n. 业余爱好；兴趣 v. 使感兴趣","p.26",3],["novel","/ˈnɒvl/","n. 小说","p.26",3],
+["difference","/ˈdɪfrəns/","n. 差异","p.27",3],["sense","/sens/","n. 理解力；感觉","p.27",3],["humour (= humor)","/ˈhjuːmə(r)/","n. 幽默；幽默感","p.27",3],["thanks to","","归功于；由于；因为","p.27",3],["less","/les/","adj. 较少的；更少的 adv. 较少地 pron. 较少","p.27",3],["straightforward","/ˌstreɪtˈfɔːwəd/","adj. 坦率的；简单的","p.27",3],["opinion","/əˈpɪnjən/","n. 看法；意见","p.27",3],["make a mistake","","犯错误","p.27",3],["honest","/ˈɒnɪst/","adj. 坦诚的；诚实的","p.27",3],["direct","/dəˈrekt; daɪˈrekt/","adj. 率直的；直接的","p.27",3],["similarity","/ˌsɪməˈlærəti/","n. 相似之处","p.27",3],["friendship","/ˈfrendʃɪp/","n. 友谊；友情","p.27",3],
+["metre (= meter)","/ˈmiːtə(r)/","n. 米","p.28",3],["prince","/prɪns/","n. 王子","p.28",3],["character","/ˈkærəktə(r)/","n. 人物；个性","p.28",3],["pauper","/ˈpɔːpə(r)/","n. 贫民；乞丐","p.28",3],["exchange","/ɪksˈtʃeɪndʒ/","v. & n. 交换","p.28",3],["accident","/ˈæksɪdənt/","n. 意外；（交通）事故","p.28",3],["by accident","","偶然；意外地","p.28",3],["expect","/ɪkˈspekt/","v. 预料；期待","p.28",3],
+["silver","/ˈsɪlvə(r)/","adj. 银色的 n. 银","p.29",3],["silver lining","/ˈlaɪnɪŋ/","一线光明","p.29",3],["situation","/ˌsɪtʃuˈeɪʃn/","n. 情况；状况","p.29",3],["care about","","关心；担心","p.29",3],["reach","/riːtʃ/","v. 伸手；达到","p.29",3],["reach for","","伸手触碰","p.29",3],["touch","/tʌtʃ/","v. 触动；触碰","p.29",3],["lend (sb) a hand","","帮助（某人）","p.29",3],
+
+["moss","/mɒs/","n. 苔藓","p.32",4],["redwood","/ˈredwʊd/","n. 红杉；红木","p.32",4],["cheetah","/ˈtʃiːtə/","n. 猎豹","p.32",4],
+["folding","/ˈfəʊldɪŋ/","adj. 折叠式的；可折叠的","p.33",4],["folding fan","","折扇","p.33",4],["bamboo","/ˌbæmˈbuː/","n. 竹；竹子","p.33",4],["yeah","/jeə/","interj. 是的；对","p.33",4],["popular","/ˈpɒpjələ(r)/","adj. 广受欢迎的；流行的","p.33",4],["goodness","/ˈɡʊdnəs/","n. 美德；营养","p.33",4],["tool","/tuːl/","n. 工具；手段","p.33",4],["actually","/ˈæktʃuəli/","adv. 实际上；居然","p.33",4],["shoot","/ʃuːt/","n. 幼苗；嫩芽 v. (shot) 开（枪）；射击","p.33",4],
+["appear","/əˈpɪə(r)/","v. 出现；呈现","p.34",4],["feel free (to do sth)","","可以随便做某事","p.34",4],
+["land","/lænd/","n. 陆地；土地 v. 降落；着陆","p.35",4],["African","/ˈæfrɪkən/","adj. 非洲的；非洲人的 n. 非洲人","p.35",4],["rose","/rəʊz/","n. 玫瑰；蔷薇","p.35",4],["peony","/ˈpiːəni/","n. 牡丹；芍药","p.35",4],["lotus","/ˈləʊtəs/","n. 莲花","p.35",4],["butterfly","/ˈbʌtəflaɪ/","n. 蝴蝶","p.35",4],["wing","/wɪŋ/","n. 翅膀；翼","p.35",4],["frog","/frɒɡ/","n. 蛙；青蛙","p.35",4],["weigh","/weɪ/","v. 有……重；称重量","p.35",4],["kg (= kilogram)","","千克；公斤","p.35",4],["ginkgo","/ˈɡɪŋkəʊ/","n. 银杏","p.35",4],["province","/ˈprɒvɪns/","n. 省份","p.35",4],["take a walk","","散步","p.35",4],
+["connect","/kəˈnekt/","v. 关联；连接","p.36",4],["connected","/kəˈnektɪd/","adj. 连接的；相关的","p.36",4],["be connected with / to","","与……相连；与……有关联","p.36",4],["without","/wɪˈðaʊt/","prep. 没有；缺乏","p.36",4],["imagine","/ɪˈmædʒɪn/","v. 想象；猜想","p.36",4],["honey","/ˈhʌni/","n. 蜂蜜；（爱称）亲爱的","p.36",4],["disappointed","/ˌdɪsəˈpɔɪntɪd/","adj. 失望的；沮丧的","p.36",4],["connection","/kəˈnekʃn/","n. 联系；连接","p.36",4],["pollination","/ˌpɒləˈneɪʃn/","n. 授粉","p.36",4],["pollen","/ˈpɒlən/","n. 花粉","p.36",4],["action","/ˈækʃn/","n. 行动；行为","p.36",4],["in fact","","确切地说；实际上","p.36",4],["per cent (= percent)","/pə ˈsent/","n. 百分之…… adj. & adv. 每一百中","p.36",4],["for this reason","","出于这个原因","p.36",4],["planet","/ˈplænɪt/","n. 行星","p.36",4],["in order to","","为了；以便","p.36",4],["store","/stɔː(r)/","v. 贮存；存储 n. 百货商店；商店","p.36",4],["honeycomb","/ˈhʌnikəʊm/","n. 蜂巢","p.36",4],["communicate","/kəˈmjuːnɪkeɪt/","v. 交流；沟通","p.36",4],["play a part (in sth)","","参与某事","p.36",4],["ecosystem","/ˈiːkəʊsɪstəm/","n. 生态系统","p.36",4],["protect","/prəˈtekt/","v. 保护；防护","p.36",4],
+["importance","/ɪmˈpɔːtns/","n. 重要性","p.37",4],["title","/ˈtaɪtl/","n. 标题；题目；名称","p.37",4],["human","/ˈhjuːmən/","n. 人 adj. 人的；人类的","p.37",4],["ant","/ænt/","n. 蚂蚁","p.37",4],["be home to sb / sth","","有……栖息；是……的家乡","p.37",4],
+["happiness","/ˈhæpinəs/","n. 幸福；快乐","p.38",4],["disappoint","/ˌdɪsəˈpɔɪnt/","v. 使失望；使破灭","p.38",4],["mushroom","/ˈmʌʃrʊm/","n. 蘑菇；伞菌","p.38",4],["ton","/tʌn/","n. 吨","p.38",4],["role","/rəʊl/","n. 作用；职能；角色","p.38",4],["play a role (in)","","在……中发挥作用；扮演角色","p.38",4],["pea","/piː/","n. 豌豆","p.38",4],["climate","/ˈklaɪmət/","n. 气候","p.38",4],
+["ocean","/ˈəʊʃn/","n. 大海；海洋","p.39",4],["except","/ɪkˈsept/","prep. 除……之外；除了","p.39",4],["tiny","/ˈtaɪni/","adj. 极小的；微小的","p.39",4],["live up to","","达到；符合","p.39",4],["lively","/ˈlaɪvli/","adj. 精力充沛的；生机勃勃的","p.39",4],["the Arctic Ocean","/ˈɑːktɪk/","北冰洋","p.39",4],["Billy","/ˈbɪli/","比利","p.39",4],
+
+["pepper","/ˈpepə(r)/","n. 胡椒粉；菜椒","p.42",5],["cut up","","切碎；剁碎","p.42",5],["mix","/mɪks/","v. （使）混合；融合；调配 n. 混合；混杂；混合料","p.42",5],["bake","/beɪk/","v. 烘焙","p.42",5],["oven","/ˈʌvn/","n. 烤箱；烤炉","p.42",5],["pour sth into sth","","将……倒入……","p.42",5],["flour","/ˈflaʊə(r)/","n. 面粉","p.42",5],["boil","/bɔɪl/","v. 煮沸；烧开 n. 沸腾；沸点","p.42",5],["butter","/ˈbʌtə(r)/","n. 黄油","p.42",5],["cheese","/tʃiːz/","n. 奶酪；干酪","p.42",5],["cut sth in / into sth","","将……切成……","p.42",5],["tablespoon","/ˈteɪblspuːn/","n. 一汤匙（的量）；餐匙；汤匙","p.42",5],["mash","/mæʃ/","v. 捣烂；捣碎","p.42",5],["mashed potatoes","/mæʃt/","土豆泥","p.42",5],
+["stir-fry","/ˈstɜː fraɪ/","v. 翻炒；炒；煸","p.43",5],["do with","","处理","p.43",5],["bowl","/bəʊl/","n. 碗；钵；盆","p.43",5],["heat","/hiːt/","v. 加热；变热 n. 热；温度；炎热天气","p.43",5],["oil","/ɔɪl/","n. 食用油；石油；燃油","p.43",5],["pan","/pæn/","n. 平底锅；烤盘","p.43",5],["put sth back","","将……放回","p.43",5],["mix ... with ...","","（使）……和……混合","p.43",5],["simple","/ˈsɪmpl/","adj. 简单的；朴素的","p.43",5],
+["ingredient","/ɪnˈɡriːdiənt/","n. 材料；食材","p.44",5],["instruction","/ɪnˈstrʌkʃn/","n. (pl.) 用法说明；操作指南","p.44",5],["steamed fish","/stiːmd/","清蒸鱼","p.44",5],["hot and sour soup","/ˈsaʊə(r)/","酸辣汤","p.44",5],
+["mess","/mes/","n. 脏乱；凌乱","p.45",5],["pretty","/ˈprɪti/","adj. 漂亮的；美丽的 adv. 相当；十分；非常","p.45",5],["Christmas","/ˈkrɪsməs/","n. 圣诞节","p.45",5],["pancake","/ˈpænkeɪk/","n. 烙饼；薄饼","p.45",5],["dream","/driːm/","n. 梦想；梦 v. (dreamt/dreamed) 做梦；梦见；梦想","p.45",5],["university","/ˌjuːnɪˈvɜːsəti/","n. （综合性）大学；高等学府","p.45",5],["go boating","","去划船","p.45",5],
+["memory","/ˈmeməri/","n. 回忆；记忆","p.46",5],["visible","/ˈvɪzəbl/","adj. 看得见的；可见的","p.46",5],["along with sb / sth","","除……以外（还）；与……同样地","p.46",5],["pumpkin","/ˈpʌmpkɪn/","n. 南瓜","p.46",5],["pie","/paɪ/","n. 果馅饼；肉馅饼","p.46",5],["warm up","","（使）活跃起来；热身；预热","p.46",5],["cinnamon","/ˈsɪnəmən/","n. 肉桂皮；桂皮香料","p.46",5],["fill ... with ...","","（使）充满；（使）填满","p.46",5],["sweetness","/ˈswiːtnəs/","n. 甜；芬芳；愉悦","p.46",5],["college","/ˈkɒlɪdʒ/","n. 学院；大学","p.46",5],["host","/həʊst/","n. 主人；东道主 v. 主办；主持（活动）","p.46",5],["hostess","/ˈhəʊstəs/","n. 女主人；女房东","p.46",5],["recipe","/ˈresəpi/","n. 食谱；烹饪法","p.46",5],["cream","/kriːm/","n. 奶油；护肤霜；奶油色","p.46",5],["crust","/krʌst/","n. 糕饼酥皮；面包皮","p.46",5],["mixture","/ˈmɪkstʃə(r)/","n. 混合物；结合体","p.46",5],["least","/liːst/","adv. & pron. 最小；最少","p.46",5],["at least","","至少","p.46",5],["secret","/ˈsiːkrət/","n. 诀窍；秘密 adj. 秘密的；隐秘的","p.46",5],["Thanksgiving","/ˌθæŋksˈɡɪvɪŋ/","感恩节","p.46",5],
+["according to","/əˈkɔːdɪŋ/","根据；依照","p.47",5],["whenever","/wenˈevə(r)/","adv. & conj. 每当；在任何……的时候","p.47",5],
+["item","/ˈaɪtəm/","n. 项目","p.48",5],["spaghetti","/spəˈɡeti/","n. 意大利细面条","p.48",5],["spoon (= spoonful)","/spuːn/","n. 一勺的量；勺","p.48",5],["slice","/slaɪs/","n. 薄片；片 v. 把……切成薄片；切；割","p.48",5],
+["couple","/ˈkʌpl/","n. 夫妻；情侣；两人","p.49",5],["island","/ˈaɪlənd/","n. 岛","p.49",5],["wife","/waɪf/","n. (pl. wives) 妻子","p.49",5],["separate","/ˈseprət/ /ˈsepəreɪt/","adj. 单独的；分开的 v. （使）分开；（使）分离","p.49",5],["born","/bɔːn/","v. 出生；出世 adj. 天生（有某方面才能）的","p.49",5],["one by one","","逐个地；逐一地","p.49",5],["Guoqiao Rice Noodles","","过桥米线","p.49",5],
+
+["yourself","/jɔːˈself/","pron. (pl. yourselves) 你自己；您自己","p.51",6],
+["engineer","/ˌendʒɪˈnɪə(r)/","n. 工程师；技师","p.52",6],["fashion","/ˈfæʃn/","n. 时装业；时尚","p.52",6],["designer","/dɪˈzaɪnə(r)/","n. 设计师","p.52",6],["director","/dəˈrektə(r); daɪˈrektə(r)/","n. 导演；主任；董事","p.52",6],["musician","/mjuˈzɪʃn/","n. 音乐家；乐师","p.52",6],["fireman","/ˈfaɪəmən/","n. (pl. firemen) 消防队员","p.52",6],["AI (artificial intelligence)","/ˌeɪ ˈaɪ/","人工智能","p.52",6],
+["essay","/ˈeseɪ/","n. 小品文；文章","p.53",6],["classic","/ˈklæsɪk/","n. 经典作品；名著 adj. 最优秀的；古典的","p.53",6],["keep on doing sth","","继续做；反复做","p.53",6],["make sure","","确保；保证","p.53",6],["try one's best","","尽最大努力","p.53",6],
+["literature","/ˈlɪtrətʃə(r)/","n. 文学；文献","p.54",6],["athlete","/ˈæθliːt/","n. 运动员","p.54",6],["photographer","/fəˈtɒɡrəfə(r)/","n. 摄影师；拍照者","p.54",6],["painter","/ˈpeɪntə(r)/","n. 画家；油漆匠","p.54",6],["businessman","/ˈbɪznəsmæn/","n. 商界人士；企业家","p.54",6],["actress","/ˈæktrəs/","n. 女演员","p.54",6],["lawyer","/ˈlɔːjə(r)/","n. 律师","p.54",6],["law","/lɔː/","n. 法律；法规","p.54",6],
+["bath","/bɑːθ/","n. 洗澡；浴缸","p.55",6],["miss","/mɪs/","v. 想念；错过","p.55",6],["be tired of","","对……感到厌倦","p.55",6],
+["able","/ˈeɪbl/","adj. 能够；有才能的","p.56",6],["stick","/stɪk/","v. (stuck) 粘贴；将……刺入 n. 枝条；棍","p.56",6],["stick to sth","","坚持；维持","p.56",6],["resolution","/ˌrezəˈluːʃn/","n. 决定；决议","p.56",6],["have (...) to do with sb / sth","","与……有关系","p.56",6],["mini-goal","/ˈmɪni ɡəʊl/","n. 小目标","p.56",6],["achieve","/əˈtʃiːv/","v. （经过努力）达到；完成","p.56",6],["physical","/ˈfɪzɪkl/","adj. 身体的；物质的","p.56",6],["health","/helθ/","n. 健康","p.56",6],["healthily","/ˈhelθɪli/","adv. 健康地","p.56",6],["take up","","开始学；开始从事","p.56",6],["photography","/fəˈtɒɡrəfi/","n. 照相术；摄影","p.56",6],["self-improvement","/ˌself ɪmˈpruːvmənt/","n. 自我改进；自我提高","p.56",6],["confident","/ˈkɒnfɪdənt/","adj. 自信的；肯定的","p.56",6],["organized (= organised)","/ˈɔːɡənaɪzd/","adj. 有条理的；有组织的","p.56",6],["wisely","/ˈwaɪzli/","adv. 聪明地；明智地","p.56",6],["possible","/ˈpɒsəbl/","adj. 可能的；合理的","p.56",6],
+["paragraph","/ˈpærəɡrɑːf/","n. 段；段落","p.57",6],["introduce","/ˌɪntrəˈdjuːs/","v. 介绍；引见；引进","p.57",6],["meaning","/ˈmiːnɪŋ/","n. 意义；含义","p.57",6],["fail","/feɪl/","v. 未能（做到）；失败","p.57",6],["ahead","/əˈhed/","adv. 提前；在前面","p.57",6],
+["put out","","扑灭；把……摆好","p.58",6],["design","/dɪˈzaɪn/","v. 设计；计划 n. 设计；花纹","p.58",6],["bridge","/brɪdʒ/","n. 桥","p.58",6],["final","/ˈfaɪnl/","adj. 最后的；最终的 n. 决赛","p.58",6],["confidence","/ˈkɒnfɪdəns/","n. 信心；信任","p.58",6],
+["draw to a close","","即将结束；即将完成","p.59",6],["form","/fɔːm/","v. （使）形成；组成 n. 类型；形式","p.59",6],["relationship","/rɪˈleɪʃnʃɪp/","n. 关系；联系","p.59",6],["push-up","/ˈpʊʃ ʌp/","n. 俯卧撑","p.59",6],["energetic","/ˌenəˈdʒetɪk/","adj. 精力充沛的；充满活力的","p.59",6],["last but not least","","最后但同等重要的","p.59",6]
+];
+const DEFAULT_WORDS = RAW_DEFAULT.map(([w,p,m,pg,u]) => ({w,p,m,pg,u}));
+
+/* ================= 存储 ================= */
+const KEY_FOLDERS = 'vocab_folders_v2';
+const KEY_OLD_MARKED = 'vocab_marked_v1';
+const KEY_CUSTOM_WORDS = 'vocab_custom_words_v1';
+const KEY_TARGET_FOLDER = 'vocab_target_folder_v2';
+const KEY_STATS = 'vocab_stats_v1';
+
+function safeParse(str, fallback) {
+  try { return JSON.parse(str); } catch (e) { return fallback; }
+}
+
+let customWords = safeParse(localStorage.getItem(KEY_CUSTOM_WORDS), null);
+let activeWords = Array.isArray(customWords) && customWords.length ? customWords : [...DEFAULT_WORDS];
+let stats = safeParse(localStorage.getItem(KEY_STATS), { viewed: {} }) || { viewed: {} };
+if (!stats.viewed) stats.viewed = {};
+
+let folders = safeParse(localStorage.getItem(KEY_FOLDERS), null);
+if (!Array.isArray(folders) || !folders.length) {
+  // 尝试从旧版 markedMap 迁移
+  const oldMarked = safeParse(localStorage.getItem(KEY_OLD_MARKED), {}) || {};
+  folders = [
+    { id: 'default', name: '默认生词夹', words: oldMarked }
+  ];
+  if (Object.keys(oldMarked).length) {
+    localStorage.setItem(KEY_FOLDERS, JSON.stringify(folders));
+  }
+} else {
+  // 补齐字段
+  folders.forEach(f => { if (!f.words) f.words = {}; });
+}
+
+let targetFolderId = localStorage.getItem(KEY_TARGET_FOLDER) || folders[0].id;
+if (!folders.some(f => f.id === targetFolderId)) {
+  targetFolderId = folders[0].id;
+}
+
+function saveFolders() {
+  localStorage.setItem(KEY_FOLDERS, JSON.stringify(folders));
+}
+function saveStats() {
+  localStorage.setItem(KEY_STATS, JSON.stringify(stats));
+}
+function saveTargetFolder() {
+  localStorage.setItem(KEY_TARGET_FOLDER, targetFolderId);
+}
+function saveCustomWords() {
+  if (customWords && customWords.length) {
+    localStorage.setItem(KEY_CUSTOM_WORDS, JSON.stringify(customWords));
+  } else {
+    localStorage.removeItem(KEY_CUSTOM_WORDS);
+  }
+}
+
+/* ================= DOM ================= */
+const homeView = document.getElementById('homeView');
+const studyView = document.getElementById('studyView');
+const homeTotalCount = document.getElementById('homeTotalCount');
+const homeFolderCount = document.getElementById('homeFolderCount');
+const homeMarkedCount = document.getElementById('homeMarkedCount');
+const homeUnitRow = document.getElementById('homeUnitRow');
+const startAllBtn = document.getElementById('startAllBtn');
+const folderList = document.getElementById('folderList');
+const newFolderHomeBtn = document.getElementById('newFolderHomeBtn');
+const openWordBankBtn = document.getElementById('openWordBankBtn');
+const openBackupBtn = document.getElementById('openBackupBtn');
+
+const backHomeBtn = document.getElementById('backHomeBtn');
+const studyTitle = document.getElementById('studyTitle');
+const studySub = document.getElementById('studySub');
+const targetBar = document.getElementById('targetBar');
+const targetFolderSelect = document.getElementById('targetFolderSelect');
+const quickNewFolderBtn = document.getElementById('quickNewFolderBtn');
+const progressBar = document.getElementById('progressBar');
+const unitChip = document.getElementById('unitChip');
+const pageChip = document.getElementById('pageChip');
+const wordEn = document.getElementById('wordEn');
+const detailsBox = document.getElementById('detailsBox');
+const phonetic = document.getElementById('phonetic');
+const meaning = document.getElementById('meaning');
+const pageSource = document.getElementById('pageSource');
+const markBtn = document.getElementById('markBtn');
+const wordArea = document.getElementById('wordArea');
+const emptyState = document.getElementById('emptyState');
+const emptyTitle = document.getElementById('emptyTitle');
+const emptySub = document.getElementById('emptySub');
+const actionRow = document.getElementById('actionRow');
+const prevBtn = document.getElementById('prevBtn');
+const revealBtn = document.getElementById('revealBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+const folderNameModal = document.getElementById('folderNameModal');
+const folderModalTitle = document.getElementById('folderModalTitle');
+const folderNameInput = document.getElementById('folderNameInput');
+const saveFolderNameBtn = document.getElementById('saveFolderNameBtn');
+const cancelFolderNameBtn = document.getElementById('cancelFolderNameBtn');
+
+const folderManageModal = document.getElementById('folderManageModal');
+const manageFolderTitle = document.getElementById('manageFolderTitle');
+const manageFolderSub = document.getElementById('manageFolderSub');
+const wordManageList = document.getElementById('wordManageList');
+const addWordsText = document.getElementById('addWordsText');
+const addWordsToFolderBtn = document.getElementById('addWordsToFolderBtn');
+const closeFolderManageBtn = document.getElementById('closeFolderManageBtn');
+
+const wordBankModal = document.getElementById('wordBankModal');
+const wordBankText = document.getElementById('wordBankText');
+const importWordsBtn = document.getElementById('importWordsBtn');
+const exportWordsBtn = document.getElementById('exportWordsBtn');
+const pickFileBtn = document.getElementById('pickFileBtn');
+const restoreDefaultBtn = document.getElementById('restoreDefaultBtn');
+const closeWordBankBtn = document.getElementById('closeWordBankBtn');
+const wordFileInput = document.getElementById('wordFileInput');
+
+const backupModal = document.getElementById('backupModal');
+const syncText = document.getElementById('syncText');
+const copySyncBtn = document.getElementById('copySyncBtn');
+const importSyncBtn = document.getElementById('importSyncBtn');
+const clearMarkedBtn = document.getElementById('clearMarkedBtn');
+const closeBackupBtn = document.getElementById('closeBackupBtn');
+
+const doneModal = document.getElementById('doneModal');
+const doneTitle = document.getElementById('doneTitle');
+const doneDesc = document.getElementById('doneDesc');
+const againBtn = document.getElementById('againBtn');
+const doneBackHomeBtn = document.getElementById('doneBackHomeBtn');
+const toastEl = document.getElementById('toast');
+
+/* ================= 状态 ================= */
+let selectedUnit = 'all';
+let studyMode = 'all'; // 'all' | 'folder'
+let activeFolderId = null;
+let currentList = [];
+let currentIndex = 0;
+let isRevealed = false;
+let editingFolderId = null; // 管理弹窗当前文件夹
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1850);
+}
+
+function getWordMap() {
+  const map = new Map();
+  activeWords.forEach(x => map.set(x.w, x));
+  return map;
+}
+
+function getWordSet() {
+  return new Set(activeWords.map(x => x.w));
+}
+
+function getUniqueMarkedCount() {
+  const set = getWordSet();
+  const all = new Set();
+  folders.forEach(f => {
+    Object.keys(f.words || {}).forEach(w => { if (set.has(w)) all.add(w); });
+  });
+  return all.size;
+}
+
+function updateHomeUI() {
+  homeTotalCount.textContent = activeWords.length;
+  homeFolderCount.textContent = folders.length;
+  homeMarkedCount.textContent = getUniqueMarkedCount();
+  renderFolderList();
+  renderTargetSelect();
+}
+
+function renderFolderList() {
+  const set = getWordSet();
+  folderList.innerHTML = '';
+
+  if (!folders.length) {
+    folderList.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:14px;">还没有复习夹，点右上角新建一个吧</div>';
+    return;
+  }
+
+  folders.forEach(f => {
+    const count = Object.keys(f.words || {}).filter(w => set.has(w)).length;
+    const item = document.createElement('div');
+    item.className = 'folder-item';
+    item.innerHTML = `
+      <div class="folder-main" data-action="study" data-id="${f.id}">
+        <div class="folder-name">📁 ${escapeHtml(f.name)}</div>
+        <div class="folder-meta">${count} 个单词 · 点击直接复习</div>
+      </div>
+      <div class="folder-btns">
+        <button class="icon-btn" title="管理单词" data-action="manage" data-id="${f.id}">⚙️</button>
+        <button class="icon-btn danger" title="删除生词夹" data-action="delete" data-id="${f.id}">🗑️</button>
+        <button class="go-btn" data-action="study" data-id="${f.id}">复习</button>
+      </div>
+    `;
+    folderList.appendChild(item);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function renderTargetSelect() {
+  targetFolderSelect.innerHTML = '';
+  folders.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.id;
+    const count = Object.keys(f.words || {}).length;
+    opt.textContent = `${f.name} (${count})`;
+    if (f.id === targetFolderId) opt.selected = true;
+    targetFolderSelect.appendChild(opt);
+  });
+}
+
+/* ================= 视图切换 ================= */
+function switchView(v) {
+  homeView.classList.toggle('active', v === 'home');
+  studyView.classList.toggle('active', v === 'study');
+  if (v === 'home') updateHomeUI();
+}
+
+/* ================= 新建 / 删除 / 管理 生词夹 ================= */
+let folderModalMode = 'create'; // create | rename
+
+function openNewFolderModal() {
+  folderModalMode = 'create';
+  folderModalTitle.textContent = '新建生词夹';
+  folderNameInput.value = '';
+  folderNameModal.classList.add('show');
+  setTimeout(() => folderNameInput.focus(), 80);
+}
+
+newFolderHomeBtn.addEventListener('click', openNewFolderModal);
+quickNewFolderBtn.addEventListener('click', () => {
+  openNewFolderModal();
+});
+
+cancelFolderNameBtn.addEventListener('click', () => folderNameModal.classList.remove('show'));
+
+saveFolderNameBtn.addEventListener('click', () => {
+  const name = folderNameInput.value.trim();
+  if (!name) { showToast('请输入生词夹名称'); return; }
+
+  const id = 'f_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  folders.push({ id, name, words: {} });
+  targetFolderId = id;
+  saveFolders();
+  saveTargetFolder();
+  folderNameModal.classList.remove('show');
+  updateHomeUI();
+
+  if (studyMode === 'all' && studyView.classList.contains('active')) {
+    renderTargetSelect();
+    renderStudy();
+  }
+  showToast(`已创建「${name}」并设为当前存入夹`);
+});
+
+folderList.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+  const folder = folders.find(f => f.id === id);
+  if (!folder) return;
+
+  if (action === 'study') {
+    startFolderStudy(id);
+  } else if (action === 'manage') {
+    openFolderManage(id);
+  } else if (action === 'delete') {
+    if (!confirm(`确定删除生词夹「${folder.name}」吗？里面的单词记录也会一起删除。`)) return;
+    folders = folders.filter(f => f.id !== id);
+    if (!folders.length) {
+      folders.push({ id: 'default', name: '默认生词夹', words: {} });
+    }
+    if (targetFolderId === id) {
+      targetFolderId = folders[0].id;
+      saveTargetFolder();
+    }
+    saveFolders();
+    updateHomeUI();
+    showToast('生词夹已删除');
+  }
+});
+
+/* ================= 管理文件夹内单词 ================= */
+function openFolderManage(id) {
+  const folder = folders.find(f => f.id === id);
+  if (!folder) return;
+  editingFolderId = id;
+  manageFolderTitle.textContent = `⚙️ 管理：${folder.name}`;
+  const wm = getWordMap();
+  const keys = Object.keys(folder.words || {});
+  manageFolderSub.textContent = `共 ${keys.length} 个单词，可单独删除或手动添加。`;
+  addWordsText.value = '';
+  renderManageWordList();
+  folderManageModal.classList.add('show');
+}
+
+function renderManageWordList() {
+  const folder = folders.find(f => f.id === editingFolderId);
+  if (!folder) return;
+  const wm = getWordMap();
+  const keys = Object.keys(folder.words || {});
+  wordManageList.innerHTML = '';
+
+  if (!keys.length) {
+    wordManageList.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:13px;padding:16px;">这个夹里还没有单词</div>';
+    return;
+  }
+
+  keys.forEach(w => {
+    const info = wm.get(w) || folder.words[w] || { w, m: '(已不在当前词库)', pg: '' };
+    const row = document.createElement('div');
+    row.className = 'wm-row';
+    row.innerHTML = `
+      <div class="wm-info">
+        <div class="wm-en">${escapeHtml(w)}</div>
+        <div class="wm-cn">${escapeHtml(info.m || '')} ${info.pg ? '· ' + escapeHtml(info.pg) : ''}</div>
+      </div>
+      <button class="wm-del" data-del="${escapeHtml(w)}">✕</button>
+    `;
+    wordManageList.appendChild(row);
+  });
+}
+
+wordManageList.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-del]');
+  if (!btn) return;
+  const w = btn.dataset.del;
+  const folder = folders.find(f => f.id === editingFolderId);
+  if (!folder) return;
+  delete folder.words[w];
+  saveFolders();
+  renderManageWordList();
+  updateHomeUI();
+  showToast(`已从夹中删除「${w}」`);
+});
+
+addWordsToFolderBtn.addEventListener('click', () => {
+  const folder = folders.find(f => f.id === editingFolderId);
+  if (!folder) return;
+  const raw = addWordsText.value.trim();
+  if (!raw) { showToast('请先输入要添加的单词'); return; }
+  const wm = getWordMap();
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let added = 0;
+
+  lines.forEach(line => {
+    const parts = line.split('|').map(s => s.trim());
+    const w = parts[0];
+    if (!w) return;
+    if (folder.words[w]) return;
+
+    const matched = wm.get(w);
+    if (matched) {
+      folder.words[w] = { w, pg: matched.pg, u: matched.u, time: Date.now() };
+      added++;
+    } else if (parts.length >= 2) {
+      folder.words[w] = { w, m: parts[1], pg: parts[2] || '自定义', u: 0, time: Date.now() };
+      added++;
+    } else {
+      folder.words[w] = { w, m: '(自定义生词)', pg: '自定义', u: 0, time: Date.now() };
+      added++;
+    }
+  });
+
+  saveFolders();
+  addWordsText.value = '';
+  renderManageWordList();
+  updateHomeUI();
+  showToast(`已添加 ${added} 个单词到本夹`);
+});
+
+closeFolderManageBtn.addEventListener('click', () => {
+  folderManageModal.classList.remove('show');
+});
+
+/* ================= 开始复习 ================= */
+homeUnitRow.addEventListener('click', (e) => {
+  const btn = e.target.closest('.unit-pill');
+  if (!btn) return;
+  selectedUnit = btn.dataset.unit;
+  document.querySelectorAll('.unit-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+});
+
+startAllBtn.addEventListener('click', () => {
+  studyMode = 'all';
+  if (selectedUnit === 'all') {
+    currentList = [...activeWords];
+  } else {
+    const u = Number(selectedUnit);
+    currentList = activeWords.filter(x => Number(x.u) === u);
+  }
+  currentIndex = 0;
+  switchView('study');
+  renderStudy();
+});
+
+function startFolderStudy(folderId) {
+  const folder = folders.find(f => f.id === folderId);
+  if (!folder) return;
+  studyMode = 'folder';
+  activeFolderId = folderId;
+  const wm = getWordMap();
+  const keys = Object.keys(folder.words || {});
+  const ordered = [];
+  // 优先按词库原顺序排列，不在词库里的放后面
+  activeWords.forEach(item => {
+    if (folder.words[item.w]) ordered.push(item);
+  });
+  keys.forEach(w => {
+    if (!wm.has(w)) {
+      const custom = folder.words[w];
+      ordered.push({
+        w,
+        p: '',
+        m: custom.m || '(自定义生词)',
+        pg: custom.pg || '自定义',
+        u: custom.u || 0
+      });
+    }
+  });
+
+  currentList = ordered;
+  currentIndex = 0;
+  switchView('study');
+  renderStudy();
+}
+
+backHomeBtn.addEventListener('click', () => switchView('home'));
+
+targetFolderSelect.addEventListener('change', (e) => {
+  targetFolderId = e.target.value;
+  saveTargetFolder();
+  renderStudy();
+});
+
+/* ================= 学习页渲染 ================= */
+function renderStudy() {
+  if (studyMode === 'folder') {
+    const folder = folders.find(f => f.id === activeFolderId);
+    studyTitle.textContent = folder ? `📁 ${folder.name}` : '生词夹复习';
+    targetBar.style.display = 'none';
+  } else {
+    studyTitle.textContent = 'Full Review · 全部复习';
+    targetBar.style.display = 'flex';
+    renderTargetSelect();
+  }
+
+  if (currentList.length === 0) {
+    wordArea.style.display = 'none';
+    emptyState.classList.add('show');
+    actionRow.style.display = 'none';
+    studySub.textContent = '0 / 0';
+    progressBar.style.width = '0%';
+
+    if (studyMode === 'folder') {
+      emptyTitle.textContent = '这个生词夹还是空的';
+      emptySub.textContent = '去“全部词汇复习”把不会的词存进来，或者点首页文件夹的 ⚙️ 手动添加/删除单词。';
+    } else {
+      emptyTitle.textContent = '当前范围没有单词';
+      emptySub.textContent = '换个单元或检查词库。';
+    }
+    return;
+  }
+
+  wordArea.style.display = 'flex';
+  emptyState.classList.remove('show');
+  actionRow.style.display = 'flex';
+
+  const item = currentList[currentIndex];
+  isRevealed = false;
+
+  unitChip.textContent = item.u ? `Unit ${item.u}` : '自定义';
+  pageChip.textContent = item.pg || 'p.自定义';
+  wordEn.textContent = item.w;
+  phonetic.textContent = item.p || '';
+  phonetic.style.display = item.p ? 'block' : 'none';
+  meaning.textContent = item.m || '';
+  pageSource.textContent = '出处：' + (item.pg || '词库');
+
+  detailsBox.classList.remove('show');
+  revealBtn.style.display = 'flex';
+  nextBtn.style.display = 'none';
+
+  updateMarkButtonState(item);
+
+  studySub.textContent = `${currentIndex + 1} / ${currentList.length}`;
+  progressBar.style.width = ((currentIndex + 1) / currentList.length * 100) + '%';
+  prevBtn.disabled = currentIndex === 0;
+}
+
+function updateMarkButtonState(item) {
+  markBtn.classList.remove('marked', 'mastered');
+
+  if (studyMode === 'folder') {
+    markBtn.textContent = '✅ 已记住 · 移出此夹';
+    markBtn.classList.add('mastered');
+  } else {
+    const target = folders.find(f => f.id === targetFolderId);
+    const targetName = target ? target.name : '生词夹';
+    const isIn = target && target.words && target.words[item.w];
+    if (isIn) {
+      markBtn.textContent = `✅ 已存入【${targetName}】（点击移出）`;
+      markBtn.classList.add('marked');
+    } else {
+      markBtn.textContent = `❌ 没记住 · 存入【${targetName}】`;
+      markBtn.classList.remove('marked');
+    }
+  }
+}
+
+function revealCurrent() {
+  if (isRevealed || currentList.length === 0) return;
+  isRevealed = true;
+  detailsBox.classList.add('show');
+  revealBtn.style.display = 'none';
+  nextBtn.style.display = 'flex';
+
+  const item = currentList[currentIndex];
+  if (item && !stats.viewed[item.w]) {
+    stats.viewed[item.w] = Date.now();
+    saveStats();
+  }
+}
+
+function nextWord() {
+  if (currentList.length === 0) return;
+  if (currentIndex < currentList.length - 1) {
+    currentIndex++;
+    renderStudy();
+  } else {
+    openDoneModal();
+  }
+}
+
+function prevWord() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    renderStudy();
+  }
+}
+
+function handleMarkClick() {
+  if (currentList.length === 0) return;
+  const item = currentList[currentIndex];
+  if (!item) return;
+
+  if (studyMode === 'folder') {
+    // 文件夹复习模式：已记住 -> 移出当前夹
+    const folder = folders.find(f => f.id === activeFolderId);
+    if (!folder) return;
+    delete folder.words[item.w];
+    saveFolders();
+
+    currentList.splice(currentIndex, 1);
+    if (currentIndex >= currentList.length) {
+      currentIndex = Math.max(0, currentList.length - 1);
+    }
+    updateHomeUI();
+    showToast(`「${item.w}」已移出生词夹`);
+    renderStudy();
+  } else {
+    // 全部复习模式：切换存入/移出当前目标夹
+    const target = folders.find(f => f.id === targetFolderId);
+    if (!target) return;
+    if (!target.words) target.words = {};
+
+    if (target.words[item.w]) {
+      delete target.words[item.w];
+      showToast(`已从【${target.name}】移出`);
+    } else {
+      target.words[item.w] = { w: item.w, pg: item.pg, u: item.u, time: Date.now() };
+      showToast(`已存入【${target.name}】`);
+    }
+    saveFolders();
+    updateHomeUI();
+    updateMarkButtonState(item);
+  }
+}
+
+/* ================= 完成弹窗 ================= */
+function openDoneModal() {
+  const count = currentList.length;
+  if (studyMode === 'folder') {
+    doneTitle.textContent = '这个生词夹复习完成！';
+    doneDesc.textContent = `本轮共复习 ${count} 个单词，已记住的可以直接移出夹子。`;
+  } else {
+    doneTitle.textContent = '全部词汇复习完成！';
+    doneDesc.textContent = `本轮共复习 ${count} 个单词，目前生词总数为 ${getUniqueMarkedCount()} 个。`;
+  }
+  doneModal.classList.add('show');
+}
+
+againBtn.addEventListener('click', () => {
+  doneModal.classList.remove('show');
+  if (studyMode === 'folder') {
+    startFolderStudy(activeFolderId);
+  } else {
+    currentIndex = 0;
+    renderStudy();
+  }
+});
+
+doneBackHomeBtn.addEventListener('click', () => {
+  doneModal.classList.remove('show');
+  switchView('home');
+});
+
+/* ================= 词库管理 ================= */
+openWordBankBtn.addEventListener('click', () => {
+  wordBankText.value = activeWords.map(item =>
+    [item.w, item.p || '', item.m || '', item.pg || '', item.u || ''].join(' | ')
+  ).join('\n');
+  wordBankModal.classList.add('show');
+});
+closeWordBankBtn.addEventListener('click', () => wordBankModal.classList.remove('show'));
+
+function parseWordsFromText(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const arr = JSON.parse(trimmed);
+      if (Array.isArray(arr)) {
+        return arr.map(x => ({
+          w: String(x.w || x.word || '').trim(),
+          p: String(x.p || x.phonetic || '').trim(),
+          m: String(x.m || x.meaning || '').trim(),
+          pg: String(x.pg || x.page || '自定义').trim(),
+          u: x.u !== undefined ? x.u : (x.unit !== undefined ? x.unit : 0)
+        })).filter(x => x.w && x.m);
+      }
+    } catch (e) {}
+  }
+
+  const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const result = [];
+  for (const line of lines) {
+    let parts;
+    if (line.includes('|')) parts = line.split('|').map(s => s.trim());
+    else if (line.includes('\t')) parts = line.split('\t').map(s => s.trim());
+    else parts = line.split(/\s{2,}/).map(s => s.trim());
+
+    if (parts.length >= 2) {
+      const w = parts[0];
+      let p = '', m = '', pg = '自定义', u = 0;
+      if (parts.length === 2) { m = parts[1]; }
+      else if (parts.length === 3) { p = parts[1]; m = parts[2]; }
+      else {
+        p = parts[1]; m = parts[2];
+        pg = parts[3] || '自定义';
+        u = parts[4] ? Number(parts[4]) || parts[4] : 0;
+      }
+      if (w && m) result.push({ w, p, m, pg, u });
+    }
+  }
+  return result;
+}
+
+importWordsBtn.addEventListener('click', () => {
+  const parsed = parseWordsFromText(wordBankText.value);
+  if (!parsed.length) { showToast('没有识别到有效单词，请检查格式'); return; }
+  activeWords = parsed;
+  customWords = parsed;
+  saveCustomWords();
+  wordBankModal.classList.remove('show');
+  updateHomeUI();
+  showToast(`词库已更新，共 ${parsed.length} 个单词`);
+});
+
+exportWordsBtn.addEventListener('click', async () => {
+  wordBankText.select();
+  try {
+    await navigator.clipboard.writeText(wordBankText.value);
+    showToast('当前词库已复制');
+  } catch (e) {
+    document.execCommand('copy');
+    showToast('已尝试复制当前词库');
+  }
+});
+
+pickFileBtn.addEventListener('click', () => wordFileInput.click());
+wordFileInput.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    wordBankText.value = String(reader.result || '');
+    showToast('文件已载入，点击“导入并保存”生效');
+  };
+  reader.readAsText(file, 'UTF-8');
+  wordFileInput.value = '';
+});
+
+restoreDefaultBtn.addEventListener('click', () => {
+  customWords = null;
+  localStorage.removeItem(KEY_CUSTOM_WORDS);
+  activeWords = [...DEFAULT_WORDS];
+  wordBankText.value = '';
+  updateHomeUI();
+  showToast('已恢复默认词库');
+});
+
+/* ================= 备份 / 同步 ================= */
+openBackupBtn.addEventListener('click', () => {
+  syncText.value = JSON.stringify({ folders }, null, 2);
+  backupModal.classList.add('show');
+});
+closeBackupBtn.addEventListener('click', () => backupModal.classList.remove('show'));
+
+copySyncBtn.addEventListener('click', async () => {
+  const val = syncText.value.trim();
+  if (!val) { showToast('没有可复制的同步码'); return; }
+  try {
+    await navigator.clipboard.writeText(val);
+    showToast('同步码已复制');
+  } catch (e) {
+    syncText.select();
+    document.execCommand('copy');
+    showToast('已尝试复制同步码');
+  }
+});
+
+importSyncBtn.addEventListener('click', () => {
+  const raw = syncText.value.trim();
+  if (!raw) { showToast('请先粘贴同步码'); return; }
+  try {
+    const obj = JSON.parse(raw);
+    if (!obj || !Array.isArray(obj.folders)) throw new Error('bad');
+    folders = obj.folders.map(f => ({
+      id: f.id || ('f_' + Date.now() + Math.random().toString(36).slice(2, 6)),
+      name: f.name || '生词夹',
+      words: f.words && typeof f.words === 'object' ? f.words : {}
+    }));
+    if (!folders.length) folders.push({ id: 'default', name: '默认生词夹', words: {} });
+    if (!folders.some(f => f.id === targetFolderId)) targetFolderId = folders[0].id;
+    saveFolders();
+    saveTargetFolder();
+    updateHomeUI();
+    backupModal.classList.remove('show');
+    showToast('同步码导入成功，已恢复所有生词夹');
+  } catch (e) {
+    showToast('同步码格式不对，请完整复制 JSON 内容');
+  }
+});
+
+clearMarkedBtn.addEventListener('click', () => {
+  if (!confirm('确定清空所有生词夹里的单词吗？文件夹会保留但变空。')) return;
+  folders.forEach(f => { f.words = {}; });
+  saveFolders();
+  updateHomeUI();
+  backupModal.classList.remove('show');
+  showToast('已清空所有生词夹中的单词');
+});
+
+/* ================= 事件绑定 ================= */
+revealBtn.addEventListener('click', revealCurrent);
+nextBtn.addEventListener('click', nextWord);
+prevBtn.addEventListener('click', prevWord);
+markBtn.addEventListener('click', handleMarkClick);
+
+document.addEventListener('keydown', (e) => {
+  if (homeView.classList.contains('active')) return;
+  if (document.querySelector('.modal-mask.show')) return;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (!isRevealed) revealCurrent(); else nextWord();
+  } else if (e.code === 'ArrowRight') nextWord();
+  else if (e.code === 'ArrowLeft') prevWord();
+});
+
+updateHomeUI();
+</script>
+</body>
+</html>
